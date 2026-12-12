@@ -247,6 +247,40 @@ func TestSpaceHomeActionMorphLifecycle(t *testing.T) {
 	}
 }
 
+// The Tester cannot show a shortcut swallowing a letter typed into the
+// composer: that shows only on the platform, whose input method makes no
+// text of a key the content took. What it can see is the lifetime of the
+// desk's single-key shortcuts: armed at rest, under the overlays' own
+// Escape while they are open, and armed again once they close.
+func TestSpaceHomeShortcutsYieldToOverlays(t *testing.T) {
+	a, tt := newTestApp(t)
+	tt.Resize(1360, 860)
+	a.openSpaceHome()
+	tt.Frame()
+
+	tt.Key(0, ui.KeyN)
+	if a.home.morphView != homeMorphComposer {
+		t.Fatal("N did not open the composer")
+	}
+	tt.Key(0, ui.KeyEscape)
+	if a.home.morphView != homeMorphMenu {
+		t.Fatalf("Escape in the composer should return to the menu, got %v", a.home.morphView)
+	}
+	tt.Key(0, ui.KeyEscape)
+	if a.home.morphView != homeMorphFAB {
+		t.Fatalf("Escape in the menu should return to the FAB, got %v", a.home.morphView)
+	}
+	tt.Key(0, ui.KeyC)
+	if a.home.morphView != homeMorphMenu {
+		t.Fatal("C did not open the menu once the overlays closed")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Key(0, ui.KeyN)
+	if a.home.morphView != homeMorphComposer {
+		t.Fatal("N did not open the composer once the overlays closed")
+	}
+}
+
 func TestSpaceHomeRhythmUnlinkedAndEnglish(t *testing.T) {
 	a, tt := newTestApp(t)
 	t.Cleanup(func() { i18n.SetLanguage("zh-Hans") })
